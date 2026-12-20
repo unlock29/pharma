@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="藥訣卡">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<title>藥訣卡｜國考藥理互動筆記</title>
+<style>
+  :root {
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --text: #1C1C1E;
+    --sub: #636366;
+    --muted: #8E8E93;
+    --sep: rgba(60, 60, 67, 0.12);
+    --blue: #007AFF;
+    --red: #D70015;
+    --green: #047857;
+    --orange: #C2410C;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "SF Pro Text", sans-serif;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 520px;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+  }
+
+  /* ==================== TOP BAR ==================== */
+  .topbar {
+    padding: calc(var(--safe-top) + 10px) 16px 10px 16px;
+    background: rgba(242, 242, 247, 0.9);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 0.5px solid var(--sep);
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .app-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill-btn {
+    border: none;
+    background: #FFFFFF;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .pill-btn:active { transform: scale(0.95); }
+  .pill-btn.active { background: var(--text); color: #FFFFFF; }
+  .pill-btn.cloze-on { background: var(--red); color: #FFFFFF; }
+
+  /* Unit Selector Button (Replaces Horizontal Chip Row) */
+  .unit-selector-btn {
+    margin-top: 9px;
+    width: 100%;
+    border: 0.5px solid rgba(0,0,0,0.08);
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 9px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .unit-selector-btn:active { transform: scale(0.985); background: #F8FAFC; }
+  .us-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .us-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .us-label {
+    font-size: 13.8px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .us-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    color: var(--sub);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .us-chevron {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ==================== MAIN VIEWS ==================== */
+  .main {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+  .view {
+    display: none;
+    height: 100%;
+    flex-direction: column;
+  }
+  .view.active { display: flex; }
+
+  /* FLASHCARDS */
+  .deck-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 18px 4px 18px;
+    font-size: 12px;
+    color: var(--sub);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .progress-track {
+    height: 3.5px;
+    background: #E5E5EA;
+    margin: 0 18px 8px 18px;
+    border-radius: 99px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 99px;
+    transition: width 0.25s ease;
+  }
+  .stage {
+    flex: 1;
+    padding: 4px 16px 8px 16px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    perspective: 1200px;
+    overflow: hidden;
+    position: relative;
+  }
+  .swipe-badge {
+    position: absolute;
+    top: 24px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    z-index: 15;
+    opacity: 0;
+    pointer-events: none;
+    border: 2.5px solid;
+    transition: opacity 0.08s;
+  }
+  .swipe-badge.know {
+    left: 28px;
+    color: var(--green);
+    border-color: var(--green);
+    background: rgba(255,255,255,0.92);
+    transform: rotate(-10deg);
+  }
+  .swipe-badge.again {
+    right: 28px;
+    color: var(--orange);
+    border-color: var(--orange);
+    background: rgba(255,255,255,0.92);
+    transform: rotate(10deg);
+  }
+  .card-wrap {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s;
+    touch-action: pan-y;
+  }
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 0.5px solid rgba(0,0,0,0.06);
+  }
+  .face-back { transform: rotateY(180deg); }
+  .card-accent {
+    height: 6px;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 6px 16px;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .cat-tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3.5px 10px;
+    border-radius: 999px;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .star-btn {
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    padding: 4px;
+    cursor: pointer;
+    color: #D1D1D6;
+    flex-shrink: 0;
+  }
+  .star-btn.starred { color: #FF9500; }
+
+  .front-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 22px 22px 22px;
+    text-align: center;
+  }
+  .front-title {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.32;
+    color: var(--text);
+    margin: 0 0 8px 0;
+  }
+  .front-sci {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--sub);
+    margin: 0 0 18px 0;
+    line-height: 1.4;
+  }
+  .front-prompt {
+    font-size: 13.5px;
+    color: var(--sub);
+    background: #F2F2F7;
+    padding: 9px 14px;
+    border-radius: 12px;
+    line-height: 1.5;
+    max-width: 94%;
+  }
+  .front-hint {
+    margin-top: auto;
+    padding-top: 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .back-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 16px 18px 16px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .back-title-row {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--sep);
+  }
+  .back-title {
+    font-size: 17.5px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.32;
+  }
+  .back-sci {
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+
+  .field {
+    margin-bottom: 9px;
+    background: #F9FAFB;
+    border-radius: 11px;
+    padding: 8px 11px;
+    border: 0.5px solid rgba(0,0,0,0.05);
+  }
+  .field-label {
+    font-size: 11.2px;
+    font-weight: 700;
+    color: var(--sub);
+    letter-spacing: 0.3px;
+    margin-bottom: 3px;
+  }
+  .field-val {
+    font-size: 13.6px;
+    line-height: 1.54;
+    color: var(--text);
+  }
+  .field-mnemonic {
+    background: #FFF1F5;
+    border: 1px solid #FBCFE8;
+    border-left: 3.5px solid #BE185D;
+  }
+  .field-mnemonic .field-label { color: #BE185D; }
+  .field-mnemonic .field-val { color: #831843; font-weight: 600; }
+
+  .field-tx {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+  }
+  .field-tx .field-label { color: #1D4ED8; }
+  .field-tx .field-val { color: #1E3A8A; }
+
+  .field-story {
+    background: #FFFFFF;
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .field-story .field-label {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #475569;
+    margin-bottom: 6px;
+    letter-spacing: 0.4px;
+  }
+  .field-story .field-val {
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: #1C1C1E;
+  }
+  .story-p {
+    margin: 0 0 10px 0;
+  }
+  .story-p:last-child {
+    margin-bottom: 0;
+  }
+
+  .hi { color: #BE123C; font-weight: 700; }
+  body.cloze-mode .hi {
+    background: #1C1C1E;
+    color: transparent !important;
+    border-radius: 5px;
+    padding: 0 4px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  body.cloze-mode .hi.revealed {
+    background: #FFE4E6;
+    color: #BE123C !important;
+  }
+
+  .deck-controls {
+    display: grid;
+    grid-template-columns: 44px 1fr 1fr 44px;
+    gap: 8px;
+    padding: 6px 16px 10px 16px;
+    flex-shrink: 0;
+  }
+  .ctrl-btn {
+    border: none;
+    border-radius: 14px;
+    height: 44px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .ctrl-btn:active { transform: scale(0.95); }
+  .btn-nav { background: #FFFFFF; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.07); font-size: 18px; }
+  .btn-again { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
+  .btn-know { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+
+  /* ==================== SEARCH / LIST VIEW ==================== */
+  .search-bar-wrap { padding: 10px 16px 8px 16px; flex-shrink: 0; }
+  .search-input {
+    width: 100%;
+    height: 38px;
+    border: none;
+    border-radius: 11px;
+    background: #E5E5EA;
+    padding: 0 14px 0 36px;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238E8E93' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 12px center;
+  }
+  .list-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 16px 20px 16px;
+  }
+  .list-item {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 11px 14px;
+    margin-bottom: 9px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    cursor: pointer;
+    border-left: 4px solid #334155;
+  }
+  .list-item:active { background: #F8FAFC; }
+  .li-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .li-name { font-size: 14.8px; font-weight: 700; color: var(--text); }
+  .li-status { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; flex-shrink: 0; }
+  .st-know { background: #D1FAE5; color: #065F46; }
+  .st-again { background: #FFEDD5; color: #9A3412; }
+  .li-sci { font-family: Georgia, serif; font-style: italic; font-size: 11.8px; color: var(--sub); margin-top: 2px; }
+  .li-preview {
+    font-size: 12.5px;
+    color: var(--sub);
+    margin-top: 4px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ==================== STATS VIEW ==================== */
+  .stats-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 16px 24px 16px;
+  }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; margin-bottom: 14px; }
+  .stat-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 14px 10px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .stat-num { font-size: 24px; font-weight: 800; color: var(--text); }
+  .stat-lbl { font-size: 11.5px; color: var(--sub); font-weight: 600; margin-top: 2px; }
+  .panel {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .panel-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+  .bar-track { height: 7px; background: #E5E5EA; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+  .action-btn {
+    width: 100%;
+    border: none;
+    border-radius: 13px;
+    padding: 12px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .action-primary { background: var(--blue); color: #FFFFFF; }
+  .action-danger { background: #FFF1F2; color: #BE123C; }
+
+  /* ==================== BOTTOM TAB BAR ==================== */
+  .tabbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 0.5px solid var(--sep);
+    padding: 6px 0 calc(var(--safe-bottom) + 6px) 0;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 0;
+  }
+  .tab-btn svg { width: 22px; height: 22px; }
+  .tab-btn.active { color: var(--blue); }
+
+  /* ==================== iOS BOTTOM SHEET UNIT MENU ==================== */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: 82dvh;
+    background: #F2F2F7;
+    border-radius: 22px 22px 0 0;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+    padding-bottom: calc(var(--safe-bottom) + 10px);
+  }
+  .sheet-backdrop.open .sheet { transform: translateY(0); }
+  .sheet-handle {
+    width: 38px;
+    height: 5px;
+    border-radius: 99px;
+    background: #C7C7CC;
+    margin: 10px auto 6px auto;
+    flex-shrink: 0;
+  }
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 18px 10px 18px;
+    border-bottom: 0.5px solid var(--sep);
+    flex-shrink: 0;
+  }
+  .sheet-title { font-size: 17px; font-weight: 800; }
+  .sheet-close {
+    border: none;
+    background: #E5E5EA;
+    color: var(--sub);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 16px 16px 16px;
+  }
+  .quick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .quick-btn {
+    border: 1px solid rgba(0,0,0,0.06);
+    background: #FFFFFF;
+    border-radius: 13px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .quick-btn.selected {
+    background: #0F172A;
+    color: #FFFFFF;
+    border-color: #0F172A;
+  }
+  .quick-sub {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.7;
+    margin-top: 2px;
+  }
+
+  .unit-group {
+    background: #FFFFFF;
+    border-radius: 16px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: 0.5px solid rgba(0,0,0,0.06);
+  }
+  .unit-group-head {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    background: #FFFFFF;
+    border-bottom: 0.5px solid var(--sep);
+  }
+  .unit-group-head:active { background: #F8FAFC; }
+  .ugh-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .ugh-icon { font-size: 20px; }
+  .ugh-name { font-size: 15px; font-weight: 800; color: var(--text); }
+  .ugh-en { font-size: 11px; color: var(--muted); }
+  .ugh-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: #F2F2F7;
+    color: var(--sub);
+  }
+  .unit-group-head.selected .ugh-pill {
+    background: var(--blue);
+    color: #FFFFFF;
+  }
+  .ugh-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ugh-arrow {
+    font-size: 12px;
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .unit-group.collapsed .ugh-arrow {
+    transform: rotate(-90deg);
+  }
+  .unit-group.collapsed .sub-list {
+    display: none;
+  }
+  .unit-group.collapsed .unit-group-head {
+    border-bottom: none;
+  }
+  .sub-list { padding: 4px 0; }
+  .sub-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px 10px 18px;
+    cursor: pointer;
+    border-bottom: 0.5px solid rgba(60,60,67,0.06);
+  }
+  .sub-item:last-child { border-bottom: none; }
+  .sub-item:active { background: #F2F2F7; }
+  .sub-item.selected { background: #EFF6FF; }
+  .si-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.8px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .si-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .si-right {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .si-check { color: var(--blue); font-weight: 800; }
+
+  .future-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 6px 12px 4px 12px;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--sub);
+  }
+  .empty-state h3 { margin: 0 0 8px 0; color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="app-title">💊 藥訣卡</div>
+      <div class="top-actions">
+        <button id="btnShuffle" class="pill-btn" onclick="toggleShuffle()">🔀 隨機</button>
+        <button id="btnCloze" class="pill-btn" onclick="toggleCloze()">👁️ 遮紅字</button>
+      </div>
+    </div>
+
+    <!-- UNIT SELECTOR MENU TRIGGER -->
+    <button class="unit-selector-btn" onclick="openMenu()">
+      <span class="us-left">
+        <span class="us-dot" id="usDot" style="background:#0F766E;"></span>
+        <span class="us-label" id="usLabel">全部單元</span>
+      </span>
+      <span class="us-right">
+        <span id="usCount">0 張</span>
+        <span class="us-chevron">▾</span>
+      </span>
+    </button>
+  </header>
+
+  <!-- MAIN VIEWS -->
+  <main class="main">
+
+    <!-- VIEW 1: FLASHCARDS -->
+    <section id="viewCards" class="view active">
+      <div class="deck-meta">
+        <span id="deckCounter">1 / 1</span>
+        <span id="deckStatusText">點擊翻面・左右滑動標記</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+      </div>
+
+      <div class="stage" id="cardStage">
+        <div class="swipe-badge know" id="badgeKnow">已熟記 ✓</div>
+        <div class="swipe-badge again" id="badgeAgain">再複習 ↻</div>
+        <div class="card-wrap" id="cardWrap">
+          <div class="card-inner" id="cardInner">
+            <div class="face face-front" id="faceFront"></div>
+            <div class="face face-back" id="faceBack"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="deck-controls">
+        <button class="ctrl-btn btn-nav" onclick="prevCard()" aria-label="上一張">‹</button>
+        <button class="ctrl-btn btn-again" onclick="markCard('again')">↻ 再複習</button>
+        <button class="ctrl-btn btn-know" onclick="markCard('know')">✓ 已熟記</button>
+        <button class="ctrl-btn btn-nav" onclick="nextCard()" aria-label="下一張">›</button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SEARCH & LIST -->
+    <section id="viewList" class="view">
+      <div class="search-bar-wrap">
+        <input type="search" id="searchInput" class="search-input" placeholder="搜尋藥名、機轉、副作用、菌種、口訣..." oninput="renderList()">
+      </div>
+      <div class="list-scroll" id="listContainer"></div>
+    </section>
+
+    <!-- VIEW 3: STATS -->
+    <section id="viewStats" class="view">
+      <div class="stats-scroll" id="statsContainer"></div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM TAB BAR -->
+  <nav class="tabbar">
+    <button class="tab-btn active" id="tabCards" onclick="switchTab('cards')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
+      <span>刷卡複習</span>
+    </button>
+    <button class="tab-btn" id="tabList" onclick="switchTab('list')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      <span>考前速查</span>
+    </button>
+    <button class="tab-btn" id="tabStats" onclick="switchTab('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>熟練進度</span>
+    </button>
+  </nav>
+
+  <!-- iOS BOTTOM SHEET UNIT PICKER MENU -->
+  <div class="sheet-backdrop" id="unitSheet" onclick="if(event.target===this) closeMenu()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">選擇藥理單元</div>
+        <button class="sheet-close" onclick="closeMenu()" aria-label="關閉">×</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODULAR UNIT SCRIPTS (之後新增其他藥理單元只要在這裡加一行 <script>) -->
+<script src="data/registry.js"></script>
+<script src="data/infectious.js"></script>
+<script src="data/endocrine.js"></script>
+<script src="data/rheumatology.js"></script>
+<script src="data/heme_onc.js"></script>
+<script src="data/gi.js"></script>
+<script src="data/pulmonary.js"></script>
+<script src="data/autacoids.js"></script>
+<script src="data/anesthetics.js"></script>
+<script src="data/cardio.js"></script>
+<script src="data/ans.js"></script>
+<script src="data/cns.js"></script>
+<script src="data/toxicology.js"></script>
+<script src="data/compendium.js"></script>
+
+<script>
+const STORAGE_KEY = "pharmacards_ios_v1";
+
+// filter modes: { type: 'all' | 'review' | 'starred' | 'unit' | 'sub', unitId?: string, subId?: string }
+let state = {
+  status: {},
+  starred: {},
+  filter: { type: "all" },
+  shuffle: false,
+  cloze: false,
+  index: 0,
+  deckIds: []
+};
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    if (saved.status) state.status = saved.status;
+    if (saved.starred) state.starred = saved.starred;
+  } catch (e) {}
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      status: state.status,
+      starred: state.starred
+    }));
+  } catch (e) {}
+}
+
+function getUnit(unitId) {
+  return window.PHARMA_UNITS.find(u => u.id === unitId);
+}
+function getSub(unitId, subId) {
+  const u = getUnit(unitId);
+  return u ? u.subs.find(s => s.id === subId) : null;
+}
+
+function matchFilter(card, f = state.filter) {
+  if (f.type === "all") return true;
+  if (f.type === "review") return state.status[card.id] === "again";
+  if (f.type === "starred") return !!state.starred[card.id];
+  if (f.type === "unit") return card.unitId === f.unitId;
+  if (f.type === "sub") return card.unitId === f.unitId && card.sub === f.subId;
+  return true;
+}
+
+function buildDeck() {
+  let list = window.PHARMA_CARDS.filter(c => matchFilter(c));
+  let ids = list.map(c => c.id);
+  if (state.shuffle) {
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+  }
+  state.deckIds = ids;
+  if (state.index >= ids.length) state.index = 0;
+  updateSelectorButton();
+}
+
+function updateSelectorButton() {
+  const f = state.filter;
+  const dot = document.getElementById("usDot");
+  const lbl = document.getElementById("usLabel");
+  const cnt = document.getElementById("usCount");
+  const count = state.deckIds.length;
+  cnt.textContent = `${count} 張`;
+
+  if (f.type === "all") {
+    dot.style.background = "#0F172A";
+    lbl.textContent = "全部藥理單元";
+  } else if (f.type === "review") {
+    dot.style.background = "#D97706";
+    lbl.textContent = "↻ 待複習卡片";
+  } else if (f.type === "starred") {
+    dot.style.background = "#FF9500";
+    lbl.textContent = "★ 已收藏卡片";
+  } else if (f.type === "unit") {
+    const u = getUnit(f.unitId);
+    dot.style.background = u ? u.color : "#007AFF";
+    lbl.textContent = u ? `${u.icon} ${u.name}・全部` : "單元";
+  } else if (f.type === "sub") {
+    const u = getUnit(f.unitId);
+    const s = getSub(f.unitId, f.subId);
+    dot.style.background = s ? s.color : "#007AFF";
+    lbl.textContent = u && s ? `${u.name}｜${s.name}` : "子單元";
+  }
+}
+
+// ==================== UNIT PICKER MENU ====================
+let expandedUnits = {};
+
+function toggleUnitAccordion(unitId) {
+  expandedUnits[unitId] = !expandedUnits[unitId];
+  renderMenu();
+}
+
+function openMenu() {
+  // Auto-expand currently selected unit if none expanded yet
+  if (state.filter.unitId) {
+    expandedUnits[state.filter.unitId] = true;
+  } else if (Object.keys(expandedUnits).length === 0 && window.PHARMA_UNITS.length) {
+    expandedUnits[window.PHARMA_UNITS[0].id] = true;
+  }
+  renderMenu();
+  document.getElementById("unitSheet").classList.add("open");
+}
+function closeMenu() {
+  document.getElementById("unitSheet").classList.remove("open");
+}
+function selectFilter(filterObj) {
+  state.filter = filterObj;
+  state.index = 0;
+  buildDeck();
+  renderCard();
+  renderList();
+  closeMenu();
+}
+
+function renderMenu() {
+  const allTotal = window.PHARMA_CARDS.length;
+  const revTotal = window.PHARMA_CARDS.filter(c => state.status[c.id] === "again").length;
+  const starTotal = window.PHARMA_CARDS.filter(c => state.starred[c.id]).length;
+  const f = state.filter;
+
+  let html = `
+    <div class="quick-grid">
+      <button class="quick-btn ${f.type === 'all' ? 'selected' : ''}" onclick="selectFilter({type:'all'})">
+        <div>📚 全部</div>
+        <div class="quick-sub">${allTotal} 張</div>
+      </button>
+      <button class="quick-btn ${f.type === 'review' ? 'selected' : ''}" onclick="selectFilter({type:'review'})">
+        <div>↻ 待複習</div>
+        <div class="quick-sub">${revTotal} 張</div>
+      </button>
+      <button class="quick-btn ${f.type === 'starred' ? 'selected' : ''}" onclick="selectFilter({type:'starred'})">
+        <div>★ 已收藏</div>
+        <div class="quick-sub">${starTotal} 張</div>
+      </button>
+    </div>
+  `;
+
+  window.PHARMA_UNITS.forEach(u => {
+    const unitCards = window.PHARMA_CARDS.filter(c => c.unitId === u.id);
+    const unitDone = unitCards.filter(c => state.status[c.id] === "know").length;
+    const isUnitSel = f.type === "unit" && f.unitId === u.id;
+    const isOpen = !!expandedUnits[u.id];
+
+    const allInUnitItem = `
+      <div class="sub-item ${isUnitSel ? 'selected' : ''}" onclick="selectFilter({type:'unit', unitId:'${u.id}'})">
+        <div class="si-left">
+          <span class="si-dot" style="background:${u.color};"></span>
+          <span><strong>全部 ${u.name}</strong></span>
+        </div>
+        <div class="si-right">
+          <span>${unitDone}/${unitCards.length}</span>
+          ${isUnitSel ? '<span class="si-check">✓</span>' : ''}
+        </div>
+      </div>
+    `;
+
+    const subsHTML = allInUnitItem + u.subs.map(s => {
+      const sCards = unitCards.filter(c => c.sub === s.id);
+      const sDone = sCards.filter(c => state.status[c.id] === "know").length;
+      const isSel = f.type === "sub" && f.unitId === u.id && f.subId === s.id;
+      return `
+        <div class="sub-item ${isSel ? 'selected' : ''}" onclick="selectFilter({type:'sub', unitId:'${u.id}', subId:'${s.id}'})">
+          <div class="si-left">
+            <span class="si-dot" style="background:${s.color};"></span>
+            <span>${s.name}</span>
+          </div>
+          <div class="si-right">
+            <span>${sDone}/${sCards.length}</span>
+            ${isSel ? '<span class="si-check">✓</span>' : ''}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    html += `
+      <div class="unit-group ${isOpen ? '' : 'collapsed'}">
+        <div class="unit-group-head ${isUnitSel ? 'selected' : ''}" onclick="toggleUnitAccordion('${u.id}')">
+          <div class="ugh-left">
+            <span class="ugh-icon">${u.icon}</span>
+            <div>
+              <div class="ugh-name">${u.name}</div>
+              <div class="ugh-en">${u.en}</div>
+            </div>
+          </div>
+          <div class="ugh-right">
+            <span class="ugh-pill">${unitDone} / ${unitCards.length}</span>
+            <span class="ugh-arrow">▾</span>
+          </div>
+        </div>
+        <div class="sub-list">${subsHTML}</div>
+      </div>
+    `;
+  });
+
+  html += `<div class="future-note">✨ 已採模組化架構，後續上傳其他藥理單元（心血管、自律神經、CNS 等）將自動新增於此選單</div>`;
+  document.getElementById("sheetBody").innerHTML = html;
+}
+
+// ==================== FLASHCARD RENDER ====================
+let isFlipped = false;
+
+function getCurrentCard() {
+  if (!state.deckIds.length) return null;
+  return window.PHARMA_CARDS.find(c => c.id === state.deckIds[state.index]) || null;
+}
+
+function renderCard() {
+  const card = getCurrentCard();
+  const front = document.getElementById("faceFront");
+  const back = document.getElementById("faceBack");
+  const inner = document.getElementById("cardInner");
+  const counter = document.getElementById("deckCounter");
+  const fill = document.getElementById("progressFill");
+  const statusTxt = document.getElementById("deckStatusText");
+
+  isFlipped = false;
+  inner.classList.remove("flipped");
+
+  if (!card) {
+    counter.textContent = "0 / 0";
+    fill.style.width = "0%";
+    statusTxt.textContent = "此分類目前沒有卡片";
+    front.innerHTML = `<div class="empty-state"><h3>🎉 太棒了！</h3><p>目前這個分類下沒有卡片。<br>請點上方選單切換其他單元。</p></div>`;
+    back.innerHTML = front.innerHTML;
+    return;
+  }
+
+  const total = state.deckIds.length;
+  counter.textContent = `${state.index + 1} / ${total}`;
+  fill.style.width = `${((state.index + 1) / total) * 100}%`;
+
+  const st = state.status[card.id];
+  statusTxt.textContent = st === "know" ? "狀態：已熟記 ✓" : (st === "again" ? "狀態：待複習 ↻" : "點擊翻面・左右滑動標記");
+
+  const u = getUnit(card.unitId);
+  const s = getSub(card.unitId, card.sub);
+  const color = s ? s.color : (u ? u.color : "#334155");
+  const tagLabel = u && s ? `${u.name}・${s.name}` : (u ? u.name : "");
+  const starred = !!state.starred[card.id];
+
+  const headHTML = `
+    <div class="card-accent" style="background:${color};"></div>
+    <div class="card-head">
+      <span class="cat-tag" style="background:${color};">${tagLabel}</span>
+      <button class="star-btn ${starred ? 'starred' : ''}" onclick="toggleStar(event, '${card.id}')" aria-label="收藏">${starred ? '★' : '☆'}</button>
+    </div>
+  `;
+
+  front.innerHTML = `
+    ${headHTML}
+    <div class="front-body">
+      <div class="front-title">${card.title}</div>
+      <div class="front-sci">${card.sci}</div>
+      <div class="front-prompt">${card.prompt}</div>
+      <div class="front-hint">👆 點擊卡片查看完整筆記</div>
+    </div>
+  `;
+
+  const fieldsHTML = card.fields.map(f => {
+    const cls = f.story ? "field field-story" : (f.mn ? "field field-mnemonic" : (f.tx ? "field field-tx" : "field"));
+    return `<div class="${cls}"><div class="field-label">${f.l}</div><div class="field-val">${f.v}</div></div>`;
+  }).join("");
+
+  back.innerHTML = `
+    ${headHTML}
+    <div class="back-scroll">
+      <div class="back-title-row">
+        <div class="back-title">${card.title}</div>
+        <div class="back-sci">${card.sci}</div>
+      </div>
+      ${fieldsHTML}
+    </div>
+  `;
+}
+
+function flipCard() {
+  if (!getCurrentCard()) return;
+  isFlipped = !isFlipped;
+  document.getElementById("cardInner").classList.toggle("flipped", isFlipped);
+}
+function nextCard() {
+  if (!state.deckIds.length) return;
+  state.index = (state.index + 1) % state.deckIds.length;
+  renderCard();
+}
+function prevCard() {
+  if (!state.deckIds.length) return;
+  state.index = (state.index - 1 + state.deckIds.length) % state.deckIds.length;
+  renderCard();
+}
+
+function markCard(type) {
+  const card = getCurrentCard();
+  if (!card) return;
+  state.status[card.id] = type;
+  saveState();
+
+  const wrap = document.getElementById("cardWrap");
+  wrap.style.transform = type === "know" ? "translateX(115%) rotate(12deg)" : "translateX(-115%) rotate(-12deg)";
+  wrap.style.opacity = "0";
+  setTimeout(() => {
+    if (state.filter.type === "review" && type === "know") {
+      buildDeck();
+    } else {
+      state.index = (state.index + 1) % Math.max(1, state.deckIds.length);
+    }
+    wrap.style.transition = "none";
+    wrap.style.transform = "translateX(0) rotate(0)";
+    wrap.style.opacity = "1";
+    renderCard();
+    requestAnimationFrame(() => {
+      wrap.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s";
+    });
+  }, 210);
+}
+
+function toggleStar(e, id) {
+  e.stopPropagation();
+  if (state.starred[id]) delete state.starred[id];
+  else state.starred[id] = true;
+  saveState();
+  if (state.filter.type === "starred") buildDeck();
+  renderCard();
+}
+
+function toggleShuffle() {
+  state.shuffle = !state.shuffle;
+  document.getElementById("btnShuffle").classList.toggle("active", state.shuffle);
+  state.index = 0;
+  buildDeck();
+  renderCard();
+}
+
+function toggleCloze() {
+  state.cloze = !state.cloze;
+  document.body.classList.toggle("cloze-mode", state.cloze);
+  const btn = document.getElementById("btnCloze");
+  btn.classList.toggle("cloze-on", state.cloze);
+  btn.textContent = state.cloze ? "🙈 遮罩中" : "👁️ 遮紅字";
+}
+
+// ==================== GESTURES ====================
+(function initGestures() {
+  const wrap = document.getElementById("cardWrap");
+  const badgeKnow = document.getElementById("badgeKnow");
+  const badgeAgain = document.getElementById("badgeAgain");
+  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, moved = false;
+
+  wrap.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dx = 0; dy = 0; dragging = true; moved = false;
+    wrap.style.transition = "none";
+  }, { passive: true });
+
+  wrap.addEventListener("touchmove", e => {
+    if (!dragging) return;
+    dx = e.touches[0].clientX - startX;
+    dy = e.touches[0].clientY - startY;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) moved = true;
+    if (Math.abs(dx) > Math.abs(dy) * 1.2 && Math.abs(dx) > 12) {
+      e.preventDefault();
+      wrap.style.transform = `translateX(${dx}px) rotate(${dx * 0.045}deg)`;
+      const ratio = Math.min(1, Math.abs(dx) / 95);
+      if (dx > 0) { badgeKnow.style.opacity = ratio; badgeAgain.style.opacity = 0; }
+      else { badgeAgain.style.opacity = ratio; badgeKnow.style.opacity = 0; }
+    }
+  }, { passive: false });
+
+  wrap.addEventListener("touchend", () => {
+    if (!dragging) return;
+    dragging = false;
+    badgeKnow.style.opacity = 0;
+    badgeAgain.style.opacity = 0;
+    wrap.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s";
+    if (Math.abs(dx) > 95 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      markCard(dx > 0 ? "know" : "again");
+    } else {
+      wrap.style.transform = "translateX(0) rotate(0)";
+    }
+  });
+
+  wrap.addEventListener("click", e => {
+    if (moved) return;
+    if (e.target.closest(".star-btn")) return;
+    if (state.cloze && isFlipped) {
+      const target = e.target.closest(".hi");
+      if (target) { target.classList.toggle("revealed"); return; }
+    }
+    flipCard();
+  });
+})();
+
+// ==================== SEARCH / LIST ====================
+function stripHtml(html) {
+  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+function renderList() {
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const box = document.getElementById("listContainer");
+  const filtered = window.PHARMA_CARDS.filter(c => {
+    if (!matchFilter(c)) return false;
+    if (!q) return true;
+    const hay = (c.title + " " + c.sci + " " + c.prompt + " " + c.fields.map(f => stripHtml(f.v)).join(" ")).toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (!filtered.length) {
+    box.innerHTML = `<div class="empty-state"><h3>找不到符合的卡片</h3><p>試試搜尋其他關鍵字（例如：MRSA、G6PD、CYP450、BBB、孕婦）</p></div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map(c => {
+    const s = getSub(c.unitId, c.sub);
+    const color = s ? s.color : "#334155";
+    const st = state.status[c.id];
+    const badge = st === "know" ? `<span class="li-status st-know">已熟記</span>` :
+                  st === "again" ? `<span class="li-status st-again">待複習</span>` : "";
+    const star = state.starred[c.id] ? " ★" : "";
+    return `
+      <div class="list-item" style="border-left-color:${color};" onclick="jumpToCard('${c.id}')">
+        <div class="li-top">
+          <div class="li-name">${c.title}${star}</div>
+          ${badge}
+        </div>
+        <div class="li-sci">${c.sci}</div>
+        <div class="li-preview">${c.prompt}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function jumpToCard(id) {
+  let idx = state.deckIds.indexOf(id);
+  if (idx === -1) {
+    state.filter = { type: "all" };
+    buildDeck();
+    idx = state.deckIds.indexOf(id);
+  }
+  state.index = Math.max(0, idx);
+  switchTab("cards");
+  renderCard();
+  setTimeout(() => { if (!isFlipped) flipCard(); }, 60);
+}
+
+// ==================== STATS ====================
+function renderStats() {
+  const total = window.PHARMA_CARDS.length;
+  const knowCount = Object.values(state.status).filter(v => v === "know").length;
+  const againCount = Object.values(state.status).filter(v => v === "again").length;
+  const starCount = Object.keys(state.starred).length;
+
+  let panelsHTML = "";
+  window.PHARMA_UNITS.forEach(u => {
+    const unitCards = window.PHARMA_CARDS.filter(c => c.unitId === u.id);
+    const bars = u.subs.map(s => {
+      const items = unitCards.filter(c => c.sub === s.id);
+      const done = items.filter(c => state.status[c.id] === "know").length;
+      const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+      return `
+        <div class="bar-row">
+          <div class="bar-top">
+            <span>${s.name}</span>
+            <span>${done} / ${items.length} (${pct}%)</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%; background:${s.color};"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+    panelsHTML += `<div class="panel"><div class="panel-title">${u.icon} ${u.name}（各章熟練度）</div>${bars}</div>`;
+  });
+
+  document.getElementById("statsContainer").innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" style="color:#047857;">${knowCount}</div><div class="stat-lbl">已熟記 / ${total}</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#C2410C;">${againCount}</div><div class="stat-lbl">待複習</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#FF9500;">${starCount}</div><div class="stat-lbl">★ 收藏</div></div>
+    </div>
+    ${panelsHTML}
+    <div class="panel">
+      <div class="panel-title">快速操作</div>
+      <button class="action-btn action-primary" onclick="selectFilter({type:'review'}); switchTab('cards');">↻ 只刷「待複習」卡片 (${againCount} 張)</button>
+      <button class="action-btn action-danger" onclick="resetProgress()">清除所有熟練度紀錄</button>
+    </div>
+  `;
+}
+
+function resetProgress() {
+  if (!confirm("確定要清除所有已熟記與待複習紀錄嗎？（收藏會保留）")) return;
+  state.status = {};
+  saveState();
+  buildDeck();
+  renderCard();
+  renderStats();
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  if (name === "cards") {
+    document.getElementById("viewCards").classList.add("active");
+    document.getElementById("tabCards").classList.add("active");
+  } else if (name === "list") {
+    document.getElementById("viewList").classList.add("active");
+    document.getElementById("tabList").classList.add("active");
+    renderList();
+  } else {
+    document.getElementById("viewStats").classList.add("active");
+    document.getElementById("tabStats").classList.add("active");
+    renderStats();
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (document.activeElement.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); flipCard(); }
+  else if (e.code === "ArrowRight") nextCard();
+  else if (e.code === "ArrowLeft") prevCard();
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+
+loadState();
+buildDeck();
+renderCard();
+</script>
+</body>
+</html>

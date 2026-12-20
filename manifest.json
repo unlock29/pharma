@@ -1,0 +1,23 @@
+{
+  "name": "藥訣卡｜國考藥理互動筆記",
+  "short_name": "藥訣卡",
+  "description": "可擴充式 iOS 藥理學互動翻卡筆記（含感染科用藥等單元）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#0F172A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
